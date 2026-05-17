@@ -6,6 +6,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from app.core.errors import AppError
 from app.models.database import Task
 
 TaskHandler = Callable[[dict[str, Any]], Any]
@@ -53,7 +54,7 @@ class TaskService:
             payload = json.loads(task.payload_json or "{}")
             result = handler(payload)
         except Exception as exc:
-            task.error_message = str(exc)
+            task.error_message = exc.message if isinstance(exc, AppError) else str(exc)
             task.result_json = None
             self._transition(db, task, "failed")
             return task
@@ -97,7 +98,7 @@ class TaskService:
             payload = json.loads(task.payload_json or "{}")
             result = await handler(payload)
         except Exception as exc:
-            task.error_message = str(exc)
+            task.error_message = exc.message if isinstance(exc, AppError) else str(exc)
             task.result_json = None
             self._transition(db, task, "failed")
             return task

@@ -1,6 +1,7 @@
 import os
 import tempfile
 import unittest
+import json
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -9,6 +10,15 @@ from app.db import Base
 from app.db.session import create_sqlite_engine
 from app.models.database import AIGenerationLog, ModelProvider
 from app.providers import ModelRouter, OPENROUTER_FREE_MODELS
+from app.providers.base_model_provider import BaseModelProvider
+
+
+class FailingTextProvider(BaseModelProvider):
+    provider_key = "broken"
+    supported_model_types = ("text_model",)
+
+    def generate(self, model_type, task_type, prompt, context=None):
+        raise RuntimeError("provider offline")
 
 
 class ModelProviderSystemTests(unittest.TestCase):
@@ -81,6 +91,55 @@ class ModelProviderSystemTests(unittest.TestCase):
             self.assertTrue(provider.is_free)
             self.assertTrue(provider.is_local)
             self.assertTrue(provider.supports_embedding)
+
+    def test_provider_chain_supports_fallback_order(self) -> None:
+        chain = self.router.get_provider_chain("fine_operation", preferred_provider_key="openrouter")
+        self.assertEqual("openrouter", chain[0])
+        self.assertIn("ollama", chain)
+        self.assertIn("mock", chain)
+
+    def test_router_falls_back_after_provider_failure(self) -> None:
+        router = ModelRouter(
+            providers={
+                "broken": FailingTextProvider(),
+                "mock": self.router.get_provider("mock"),
+            }
+        )
+        with Session(self.engine) as session:
+            result = router.run_task(
+                db=session,
+                task_type="fine_operation",
+                prompt="Generate optimized listing",
+                context={"raw_title": "Portable bottle"},
+                provider_key="broken",
+            )
+            self.assertEqual("mock", result["provider"])
+            self.assertTrue(result["fallback_used"])
+            logs = session.query(AIGenerationLog).order_by(AIGenerationLog.id.asc()).all()
+            self.assertEqual(2, len(logs))
+            self.assertEqual("error", logs[0].status)
+            self.assertEqual("success", logs[1].status)
+
+    def test_test_provider_masks_api_keys_in_logs(self) -> None:
+        with Session(self.engine) as session:
+            result = self.router.test_provider(
+                session,
+                provider_key="mock",
+                task_type="fine_operation",
+                prompt="Generate optimized listing",
+                context={
+                    "raw_title": "Portable bottle",
+                    "api_key": "sk-demo-should-hide",
+                    "nested": {"authorization": "Bearer top-secret"},
+                },
+                savings_mode=True,
+            )
+            self.assertTrue(result["success"])
+            log = session.query(AIGenerationLog).order_by(AIGenerationLog.id.desc()).first()
+            request_payload = json.loads(log.request_payload_json)
+            self.assertEqual("***masked***", request_payload["context"]["api_key"])
+            self.assertEqual("***masked***", request_payload["context"]["nested"]["authorization"])
+            self.assertNotIn("sk-demo-should-hide", log.request_payload_json)
 
     def test_mock_openrouter_free_models_available(self) -> None:
         self.assertGreaterEqual(len(OPENROUTER_FREE_MODELS), 1)

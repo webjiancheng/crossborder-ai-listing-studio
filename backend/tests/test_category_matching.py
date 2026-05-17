@@ -101,10 +101,26 @@ class CategoryMatchingApiTests(unittest.TestCase):
         self.assertEqual("Water Bottles", body["category_name"])
         self.assertFalse(body["need_manual_review"])
         self.assertGreaterEqual(body["confidence"], 80)
+        self.assertIn("bottle", body["matched_keywords"])
+        self.assertGreaterEqual(len(body["candidate_categories"]), 1)
 
         with Session(self.engine) as session:
             categories_count = session.scalar(select(func.count()).select_from(Category))
             self.assertEqual(10, categories_count)
+
+    def test_can_fetch_top_10_category_candidates(self) -> None:
+        raw_product_id = self._insert_raw_product_with_analysis(
+            title="Portable water bottle for gym travel",
+            category_keywords=["bottle", "travel", "gym", "water"],
+        )
+
+        response = self.client.get(f"/api/products/{raw_product_id}/category-candidates")
+        self.assertEqual(200, response.status_code)
+        body = response.json()
+        self.assertGreaterEqual(len(body), 1)
+        self.assertLessEqual(len(body), 10)
+        self.assertEqual("1001", body[0]["category_id"])
+        self.assertIn("bottle", body[0]["matched_keywords"])
 
     def test_low_confidence_marks_manual_review(self) -> None:
         raw_product_id = self._insert_raw_product_with_analysis(
@@ -117,6 +133,33 @@ class CategoryMatchingApiTests(unittest.TestCase):
         body = response.json()
         self.assertTrue(body["need_manual_review"])
         self.assertLess(body["confidence"], 80)
+
+    def test_user_can_confirm_category(self) -> None:
+        raw_product_id = self._insert_raw_product_with_analysis(
+            title="Travel accessory",
+            category_keywords=["travel"],
+        )
+
+        match_response = self.client.post(f"/api/products/{raw_product_id}/match-category")
+        self.assertEqual(201, match_response.status_code)
+        self.assertTrue(match_response.json()["need_manual_review"])
+
+        confirm_response = self.client.post(
+            f"/api/products/{raw_product_id}/confirm-category",
+            json={"category_id": "1001"},
+        )
+        self.assertEqual(200, confirm_response.status_code)
+        body = confirm_response.json()
+        self.assertEqual("1001", body["category_id"])
+        self.assertFalse(body["need_manual_review"])
+        self.assertGreaterEqual(body["confidence"], 100)
+
+    def test_category_search_endpoint_returns_local_candidates(self) -> None:
+        response = self.client.get("/api/categories/search?q=bottle")
+        self.assertEqual(200, response.status_code)
+        body = response.json()
+        self.assertGreaterEqual(len(body["categories"]), 1)
+        self.assertEqual("1001", body["categories"][0]["category_id"])
 
     def test_missing_analysis_returns_404(self) -> None:
         with Session(self.engine) as session:
@@ -133,6 +176,7 @@ class CategoryMatchingApiTests(unittest.TestCase):
 
         response = self.client.post("/api/products/1/match-category")
         self.assertEqual(404, response.status_code)
+        self.assertEqual("analysis_not_found", response.json()["error"]["code"])
 
 
 if __name__ == "__main__":

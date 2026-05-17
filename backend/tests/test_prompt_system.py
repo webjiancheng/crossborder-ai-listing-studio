@@ -38,12 +38,47 @@ class PromptSystemTests(unittest.TestCase):
         self.assertIn("Water Bottles", rendered)
         self.assertNotIn("{raw_product}", rendered)
 
+    def test_render_replaces_variables_for_title_prompt(self) -> None:
+        rendered = self.renderer.render(
+            "title_cn",
+            {
+                "raw_title": "Portable water bottle",
+                "product_dna": {"product_type": "bottle", "colors": ["blue"]},
+                "category_path": "Home > Drinkware > Water Bottles",
+                "sku_info": [{"quantity": "2 pcs", "color": "blue"}],
+                "platform": "Temu",
+                "forbidden_words": ["best", "official"],
+                "user_requirement": "focus on travel use",
+            },
+        )
+        self.assertIn("Portable water bottle", rendered)
+        self.assertIn("Home > Drinkware > Water Bottles", rendered)
+        self.assertIn("focus on travel use", rendered)
+        self.assertNotIn("{raw_title}", rendered)
+
+    def test_render_replaces_variables_for_image_prompt(self) -> None:
+        rendered = self.renderer.render(
+            "image_main",
+            {
+                "platform": "Temu",
+                "product_dna": {"product_type": "bottle", "colors": ["blue"]},
+                "category_path": "Home > Drinkware > Water Bottles",
+                "sku_info": [{"quantity": "2 pcs", "color": "blue"}],
+                "package_list": ["bottle", "lid"],
+                "user_requirement": "clean white background",
+            },
+        )
+        self.assertIn("Temu", rendered)
+        self.assertIn("clean white background", rendered)
+        self.assertIn("Water Bottles", rendered)
+        self.assertNotIn("{platform}", rendered)
+
     def test_sync_defaults_to_db_saves_prompt_templates(self) -> None:
         with Session(self.engine) as session:
             synced = self.renderer.sync_defaults_to_db(session)
             count = session.scalar(select(func.count()).select_from(PromptTemplate))
-            self.assertEqual(10, len(synced))
-            self.assertEqual(10, count)
+            self.assertEqual(22, len(synced))
+            self.assertEqual(22, count)
             fine_operation = (
                 session.query(PromptTemplate)
                 .filter(PromptTemplate.template_key == "fine_operation")
@@ -55,6 +90,30 @@ class PromptSystemTests(unittest.TestCase):
             self.assertIn("raw_product", variables)
             self.assertIn("product_dna", variables)
             self.assertIn("category_match", variables)
+
+            title_cn = (
+                session.query(PromptTemplate)
+                .filter(PromptTemplate.template_key == "title_cn")
+                .order_by(PromptTemplate.id.desc())
+                .first()
+            )
+            self.assertIsNotNone(title_cn)
+            title_variables = json.loads(title_cn.variables_json or "[]")
+            self.assertIn("raw_title", title_variables)
+            self.assertIn("forbidden_words", title_variables)
+            self.assertIn("user_requirement", title_variables)
+
+            image_main = (
+                session.query(PromptTemplate)
+                .filter(PromptTemplate.template_key == "image_main")
+                .order_by(PromptTemplate.id.desc())
+                .first()
+            )
+            self.assertIsNotNone(image_main)
+            image_variables = json.loads(image_main.variables_json or "[]")
+            self.assertIn("product_dna", image_variables)
+            self.assertIn("package_list", image_variables)
+            self.assertIn("user_requirement", image_variables)
 
     def test_render_missing_variables_raises_error(self) -> None:
         with self.assertRaises(ValueError):

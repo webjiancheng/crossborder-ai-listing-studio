@@ -5,6 +5,7 @@ __pycache__/
 .mypy_cache/
 
 storage/*.db
+backend/storage/
 
 frontend/node_modules/
 frontend/dist/

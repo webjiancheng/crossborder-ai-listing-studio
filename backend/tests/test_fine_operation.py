@@ -115,12 +115,24 @@ class FineOperationApiTests(unittest.TestCase):
     def test_fine_operation_creates_listing_skus_and_image_prompt(self) -> None:
         raw_product_id = self._seed_ready_product()
 
+        preview_response = self.client.get(f"/api/products/{raw_product_id}/fine-operation/preview")
+        self.assertEqual(200, preview_response.status_code)
+        preview_body = preview_response.json()
+        self.assertEqual("rewrite", preview_body["operation_plan"]["title_action"])
+        self.assertEqual(3, len(preview_body["title_candidates"]["title_cn_candidates"]))
+        self.assertEqual(2, len(preview_body["sku_preview"]))
+        self.assertGreater(preview_body["estimated_api_cost"], 0)
+
         response = self.client.post(f"/api/products/{raw_product_id}/fine-operation")
         self.assertEqual(201, response.status_code)
         body = response.json()
         self.assertEqual("fine_operation", body["mode"])
         self.assertEqual("1001", body["category_id"])
         self.assertIn("Portable water bottle", body["title_en"])
+        self.assertEqual("rewrite", body["operation_plan"]["title_action"])
+        self.assertEqual(3, len(body["title_candidates"]["title_en_candidates"]))
+        self.assertEqual(2, len(body["sku_preview"]))
+        self.assertIn("four-grid", body["image_strategy"]["four_grid_prompt"].lower())
 
         with Session(self.engine) as session:
             listing_count = session.scalar(select(func.count()).select_from(ListingProduct))
@@ -128,9 +140,12 @@ class FineOperationApiTests(unittest.TestCase):
             image_count = session.scalar(select(func.count()).select_from(ProductImage))
             self.assertEqual(1, listing_count)
             self.assertEqual(2, sku_count)
-            self.assertEqual(1, image_count)
-            prompt = session.query(ProductImage).first()
-            self.assertIn("four-grid", (prompt.prompt or "").lower())
+            self.assertGreaterEqual(image_count, 4)
+            listing = session.query(ListingProduct).first()
+            self.assertEqual("bottle", listing.main_keyword)
+            self.assertIn("travel", listing.seo_keywords_json or "")
+            prompt = session.query(ProductImage).filter(ProductImage.image_type == "main").first()
+            self.assertIsNotNone(prompt)
 
     def test_missing_category_match_returns_404(self) -> None:
         with Session(self.engine) as session:
@@ -174,6 +189,7 @@ class FineOperationApiTests(unittest.TestCase):
 
         response = self.client.post(f"/api/products/{raw_id}/fine-operation")
         self.assertEqual(404, response.status_code)
+        self.assertEqual("category_match_not_found", response.json()["error"]["code"])
 
 
 if __name__ == "__main__":

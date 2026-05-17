@@ -11,6 +11,8 @@ class CategoryCandidate(BaseModel):
     category_path: str
     confidence: int
     reason: str
+    matched_keywords: list[str] = Field(default_factory=list)
+    risk: str = ""
 
 
 class BestCategory(BaseModel):
@@ -19,6 +21,8 @@ class BestCategory(BaseModel):
     category_path: str
     confidence: int
     reason: str
+    matched_keywords: list[str] = Field(default_factory=list)
+    risk: str = ""
 
 
 class CategoryMatchResult(BaseModel):
@@ -38,5 +42,15 @@ class CategoryMatchResponse(BaseModel):
     confidence: float | None
     reason: str | None
     need_manual_review: bool
+    matched_keywords: list[str] = Field(default_factory=list)
+    candidate_categories: list[CategoryCandidate] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime
+
+
+class ConfirmCategoryRequest(BaseModel):
+    category_id: str
+
+
+class CategorySearchResponse(BaseModel):
+    categories: list[CategoryCandidate] = Field(default_factory=list)

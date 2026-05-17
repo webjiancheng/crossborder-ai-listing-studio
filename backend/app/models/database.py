@@ -60,14 +60,36 @@ class CategoryMatch(TimestampMixin, Base):
 
 class Category(TimestampMixin, Base):
     __tablename__ = "categories"
+    __table_args__ = (UniqueConstraint("platform", "template_code", "category_id", name="uq_category_template_id"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     platform: Mapped[str | None] = mapped_column(Text)
+    template_code: Mapped[str | None] = mapped_column(Text)
     category_id: Mapped[str] = mapped_column(Text, nullable=False)
     category_name: Mapped[str] = mapped_column(Text, nullable=False)
     category_path: Mapped[str] = mapped_column(Text, nullable=False)
+    level_1: Mapped[str | None] = mapped_column(Text)
+    level_2: Mapped[str | None] = mapped_column(Text)
+    level_3: Mapped[str | None] = mapped_column(Text)
+    level_4: Mapped[str | None] = mapped_column(Text)
+    level_5: Mapped[str | None] = mapped_column(Text)
     keywords_json: Mapped[str | None] = mapped_column(Text)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     is_leaf: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+
+class PackageItem(TimestampMixin, Base):
+    __tablename__ = "package_items"
+    __table_args__ = (UniqueConstraint("platform", "template_code", "vid", name="uq_package_item_template_vid"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    platform: Mapped[str | None] = mapped_column(Text)
+    template_code: Mapped[str | None] = mapped_column(Text)
+    vid: Mapped[str] = mapped_column(Text, nullable=False)
+    unit: Mapped[str | None] = mapped_column(Text)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    keywords_json: Mapped[str | None] = mapped_column(Text)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
 
 class ListingProduct(TimestampMixin, Base):
@@ -80,11 +102,15 @@ class ListingProduct(TimestampMixin, Base):
     mutation_type: Mapped[str | None] = mapped_column(Text)
     platform: Mapped[str | None] = mapped_column(Text)
     category_id: Mapped[str | None] = mapped_column(Text)
+    main_keyword: Mapped[str | None] = mapped_column(Text)
+    seo_keywords_json: Mapped[str | None] = mapped_column(Text)
     title_cn: Mapped[str | None] = mapped_column(Text)
     title_en: Mapped[str | None] = mapped_column(Text)
     description: Mapped[str | None] = mapped_column(Text)
     selling_points_json: Mapped[str | None] = mapped_column(Text)
     package_list_json: Mapped[str | None] = mapped_column(Text)
+    notes_json: Mapped[str | None] = mapped_column(Text)
+    risk_notes_json: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str | None] = mapped_column(Text)
 
     raw_product: Mapped[RawProduct] = relationship()
@@ -97,6 +123,7 @@ class Sku(TimestampMixin, Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     listing_product_id: Mapped[int] = mapped_column(ForeignKey("listing_products.id"), nullable=False)
     sku_code: Mapped[str | None] = mapped_column(Text)
+    platform_sku: Mapped[str | None] = mapped_column(Text)
     spec_name_1: Mapped[str | None] = mapped_column(Text)
     spec_value_1: Mapped[str | None] = mapped_column(Text)
     spec_name_2: Mapped[str | None] = mapped_column(Text)
@@ -110,6 +137,7 @@ class Sku(TimestampMixin, Base):
     width: Mapped[float | None] = mapped_column(Float)
     height: Mapped[float | None] = mapped_column(Float)
     preview_image_id: Mapped[int | None] = mapped_column(Integer)
+    preview_image_prompt: Mapped[str | None] = mapped_column(Text)
     package_list_json: Mapped[str | None] = mapped_column(Text)
 
     listing_product: Mapped[ListingProduct] = relationship()
@@ -124,6 +152,7 @@ class ProductImage(TimestampMixin, Base):
     image_path: Mapped[str | None] = mapped_column(Text)
     source_type: Mapped[str | None] = mapped_column(Text)
     prompt: Mapped[str | None] = mapped_column(Text)
+    negative_prompt: Mapped[str | None] = mapped_column(Text)
     model_provider: Mapped[str | None] = mapped_column(Text)
     grid_id: Mapped[int | None] = mapped_column(ForeignKey("image_grids.id"))
     grid_position: Mapped[int | None] = mapped_column(Integer)
@@ -139,8 +168,10 @@ class ImageGrid(TimestampMixin, Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     listing_product_id: Mapped[int] = mapped_column(ForeignKey("listing_products.id"), nullable=False)
     image_path: Mapped[str | None] = mapped_column(Text)
+    image_strategy_json: Mapped[str | None] = mapped_column(Text)
     source_type: Mapped[str | None] = mapped_column(Text)
     prompt: Mapped[str | None] = mapped_column(Text)
+    negative_prompt: Mapped[str | None] = mapped_column(Text)
     model_provider: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str | None] = mapped_column(Text)
 
@@ -154,6 +185,8 @@ class ImageGridItem(TimestampMixin, Base):
     grid_id: Mapped[int] = mapped_column(ForeignKey("image_grids.id"), nullable=False)
     image_path: Mapped[str | None] = mapped_column(Text)
     grid_position: Mapped[int | None] = mapped_column(Integer)
+    usage: Mapped[str | None] = mapped_column(Text)
+    assigned_listing_product_id: Mapped[int | None] = mapped_column(ForeignKey("listing_products.id"))
     selected: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     grid: Mapped[ImageGrid] = relationship()
@@ -191,9 +224,13 @@ class ModelProvider(TimestampMixin, Base):
     provider_key: Mapped[str | None] = mapped_column(Text)
     provider_name: Mapped[str | None] = mapped_column(Text)
     provider_type: Mapped[str | None] = mapped_column(Text)
+    base_url: Mapped[str | None] = mapped_column(Text)
+    api_key: Mapped[str | None] = mapped_column(Text)
+    model_name: Mapped[str | None] = mapped_column(Text)
     config_json: Mapped[str | None] = mapped_column(Text)
     is_free: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     is_local: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    supports_text: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     supports_vision: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     supports_image: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     supports_embedding: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
@@ -256,6 +293,26 @@ class ExportJob(TimestampMixin, Base):
     export_path: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str | None] = mapped_column(Text)
     error_message: Mapped[str | None] = mapped_column(Text)
+
+
+class ExportFieldConfig(TimestampMixin, Base):
+    __tablename__ = "export_field_configs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    platform: Mapped[str] = mapped_column(Text, nullable=False)
+    template_code: Mapped[str] = mapped_column(Text, nullable=False)
+    field_key: Mapped[str] = mapped_column(Text, nullable=False)
+    field_label: Mapped[str] = mapped_column(Text, nullable=False)
+    source_entity: Mapped[str | None] = mapped_column(Text)
+    source_path: Mapped[str | None] = mapped_column(Text)
+    data_type: Mapped[str | None] = mapped_column(Text)
+    required: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    condition_required: Mapped[str | None] = mapped_column(Text)
+    default_value: Mapped[str | None] = mapped_column(Text)
+    transform_rule: Mapped[str | None] = mapped_column(Text)
+    validator_rule: Mapped[str | None] = mapped_column(Text)
+    display_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
 
 class Task(TimestampMixin, Base):

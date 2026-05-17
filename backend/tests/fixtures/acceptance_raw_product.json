@@ -1,0 +1,31 @@
+{
+  "source_platform": "1688",
+  "source_url": "https://example.com/products/air-fryer-pad",
+  "raw_title": "2-piece gray silicone air fryer pad reusable non-stick kitchen baking mat",
+  "raw_price": 3.8,
+  "raw_images_json": [
+    "storage/raw/air-fryer-pad-1.png",
+    "storage/raw/air-fryer-pad-2.png"
+  ],
+  "raw_skus_json": [
+    {
+      "color": "gray",
+      "quantity": "1 pack"
+    },
+    {
+      "color": "gray",
+      "quantity": "2 pack"
+    },
+    {
+      "color": "black",
+      "quantity": "1 pack"
+    }
+  ],
+  "raw_description": "Fits air fryers, silicone material, reusable, oil-resistant, and easy to clean.",
+  "raw_attributes_json": {
+    "material": "silicone",
+    "category_hint": "air fryer accessories"
+  },
+  "page_screenshot_path": "storage/raw/air-fryer-pad-page.png",
+  "status": "collected"
+}
