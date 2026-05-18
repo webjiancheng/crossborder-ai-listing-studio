@@ -23,22 +23,24 @@ class TemplateImportService:
         template_code: str = "non_apparel",
     ) -> dict[str, int]:
         workbook = load_workbook(Path(file_path), read_only=True, data_only=True)
-        self._replace_template_data(db, platform=platform, template_code=template_code)
-        category_count = self._import_categories(
-            db,
-            workbook[self.CATEGORY_SHEET_NAME],
-            platform=platform,
-            template_code=template_code,
-        )
-        package_item_count = self._import_package_items(
-            db,
-            workbook[self.PACKAGE_SHEET_NAME],
-            platform=platform,
-            template_code=template_code,
-        )
-        db.commit()
-        workbook.close()
-        return {"categories": category_count, "package_items": package_item_count}
+        try:
+            self._replace_template_data(db, platform=platform, template_code=template_code)
+            category_count = self._import_categories(
+                db,
+                workbook[self.CATEGORY_SHEET_NAME],
+                platform=platform,
+                template_code=template_code,
+            )
+            package_item_count = self._import_package_items(
+                db,
+                workbook[self.PACKAGE_SHEET_NAME],
+                platform=platform,
+                template_code=template_code,
+            )
+            db.commit()
+            return {"categories": category_count, "package_items": package_item_count}
+        finally:
+            workbook.close()
 
     def list_categories(
         self,

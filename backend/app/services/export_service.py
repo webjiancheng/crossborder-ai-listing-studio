@@ -298,9 +298,15 @@ class ExportService:
                 platform=platform,
                 template_key=template_key,
             )
+            listing = db.get(ListingProduct, listing_product_id)
+            raw_product = db.get(RawProduct, listing.raw_product_id) if listing is not None else None
             job.export_path = export_path
             job.status = "success"
             job.error_message = None
+            if listing is not None:
+                listing.status = "exported"
+            if raw_product is not None:
+                raw_product.status = "exported"
             db.commit()
             db.refresh(job)
             self.usage_service.record_task_usage(

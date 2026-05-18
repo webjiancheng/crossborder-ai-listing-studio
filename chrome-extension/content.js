@@ -1715,7 +1715,7 @@ async function collectAndSyncFromPanel() {
   const serverOk = await checkLocalSyncServer();
   if (!serverOk) {
     setPanelSyncingState(false);
-    toast("本地服务未启动，请先运行：npm run sync-server");
+    toast("本地服务未启动，请先运行：python -m uvicorn app.main:app --reload");
     return;
   }
 
@@ -1838,7 +1838,7 @@ async function postProductToLocalServer(product) {
   return response.json();
 }
 
-const DEFAULT_SERVER_URL = "http://127.0.0.1:17321";
+const DEFAULT_SERVER_URL = "http://127.0.0.1:8000";
 let cachedServerUrl = "";
 chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName !== "local") return;

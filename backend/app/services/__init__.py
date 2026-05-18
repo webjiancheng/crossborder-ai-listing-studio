@@ -5,6 +5,7 @@ from .export_service import ExportService
 from .feature_gate import FeatureGate
 from .fine_operation_service import FineOperationService
 from .image_grid_service import ImageGridService
+from .listing_image_service import ListingImageService
 from .light_mutation_service import LightMutationService
 from .membership_service import MembershipService
 from .product_intelligence_service import ProductIntelligenceService
@@ -23,6 +24,7 @@ __all__ = [
     "ExportService",
     "FineOperationService",
     "ImageGridService",
+    "ListingImageService",
     "LightMutationService",
     "MembershipService",
     "FeatureGate",

@@ -6,7 +6,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 from PIL import Image
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
 from app.api.products import get_db
 from app.db import Base
@@ -28,7 +28,10 @@ class ImageGridApiTests(unittest.TestCase):
         self.membership = MembershipService()
         with Session(self.engine) as session:
             self.membership.ensure_default_plans(session)
-        self.app = create_app()
+        self.app = create_app(
+            db_engine=self.engine,
+            session_factory=sessionmaker(bind=self.engine, autoflush=False, autocommit=False, future=True),
+        )
 
         from app.api import image_grid as image_grid_api  # noqa: PLC0415
 

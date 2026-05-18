@@ -1,4 +1,4 @@
-const DEFAULT_SERVER_URL = "http://127.0.0.1:17321";
+const DEFAULT_SERVER_URL = "http://127.0.0.1:8000";
 let serverUrl = DEFAULT_SERVER_URL;
 let currentProduct = null;
 let currentCollector = "";
@@ -60,7 +60,7 @@ async function previewCurrentTab() {
     renderAll(product);
     const serverReady = await checkServer();
     setStatus(serverReady ? "可同步" : "服务未启");
-    setMessage(serverReady ? "可直接提交本地工作台，或先手动纠错再提交。" : "请先运行 npm start 启动本地工作台");
+    setMessage(serverReady ? "可直接提交本地工作台，或先手动纠错再提交。" : "请先运行后端服务，再同步到原始采集箱");
   } catch (error) {
     setStatus("失败");
     setMessage(error.message || "当前页面无法采集");
@@ -107,7 +107,7 @@ async function collectAndSync() {
     if (!serverReady) {
       setSyncingState(false);
       setStatus("服务未启");
-      setMessage("本地服务未启动，请先运行 npm run sync-server");
+      setMessage("本地服务未启动，请先运行 python -m uvicorn app.main:app --reload");
       return;
     }
 

@@ -84,6 +84,32 @@ select {
   gap: 10px;
 }
 
+.locale-switcher {
+  display: inline-flex;
+  gap: 8px;
+  padding: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  width: fit-content;
+}
+
+.locale-button {
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 14px;
+  background: transparent;
+  color: rgba(247, 244, 238, 0.74);
+  cursor: pointer;
+  transition:
+    background 160ms ease,
+    color 160ms ease;
+}
+
+.locale-button.active {
+  background: rgba(255, 255, 255, 0.16);
+  color: #f7f4ee;
+}
+
 .nav-button {
   border: 1px solid rgba(255, 255, 255, 0.08);
   background: rgba(255, 255, 255, 0.04);
@@ -304,6 +330,54 @@ select {
 
 .table-shell {
   overflow: auto;
+}
+
+.cell-stack {
+  display: grid;
+  gap: 4px;
+}
+
+.cell-wrap {
+  min-width: 220px;
+  white-space: normal;
+}
+
+.muted-text {
+  color: #617289;
+  font-size: 12px;
+}
+
+.table-link {
+  color: #214565;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.table-link:hover {
+  text-decoration: underline;
+}
+
+.thumb-image,
+.detail-thumb {
+  display: block;
+  object-fit: cover;
+  border-radius: 14px;
+  background: rgba(244, 246, 250, 0.85);
+}
+
+.thumb-image {
+  width: 64px;
+  height: 64px;
+}
+
+.detail-thumb {
+  width: 100%;
+  max-width: 260px;
+  max-height: 260px;
+}
+
+.evidence-media {
+  margin-top: 16px;
 }
 
 table {

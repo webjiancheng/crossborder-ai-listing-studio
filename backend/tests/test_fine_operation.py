@@ -5,7 +5,7 @@ import unittest
 
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
 from app.api.products import get_db
 from app.db import Base
@@ -20,7 +20,10 @@ class FineOperationApiTests(unittest.TestCase):
         self.database_path = os.path.join(self.temp_dir.name, "test.db")
         self.engine = create_sqlite_engine(f"sqlite:///{self.database_path}")
         Base.metadata.create_all(self.engine)
-        self.app = create_app()
+        self.app = create_app(
+            db_engine=self.engine,
+            session_factory=sessionmaker(bind=self.engine, autoflush=False, autocommit=False, future=True),
+        )
 
         def override_get_db():
             session = Session(self.engine)

@@ -78,23 +78,80 @@ run_quality_checks.ps1   一键质量检查脚本
 
 ## 4. 环境要求
 
-- Python 3.12
-- Node.js 18+
-- Windows PowerShell 已验证
+- Python 3.12+（本地已用 Python 3.13 验证）
+- Node.js 18+（建议 20+）
+- Windows PowerShell、macOS zsh 均可
 
-## 5. 后端启动
+## 5. 本地安装
 
-安装依赖：
+### 5.1 后端环境与依赖
+
+Windows PowerShell：
 
 ```powershell
 cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-启动服务：
+macOS / Linux：
+
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+### 5.2 前端依赖
+
+```bash
+cd frontend
+npm install
+```
+
+## 6. 本地启动
+
+快速启动命令（当前仓库绝对路径）：
+
+后端：
+
+```bash
+cd crossborder-ai-listing-studio/backend
+source .venv/bin/activate
+python -m uvicorn app.main:app --reload
+```
+
+前端：
+
+```bash
+cd crossborder-ai-listing-studio/frontend
+npm run dev
+```
+
+说明：
+
+- 需要分别开两个终端窗口，一个跑后端，一个跑前端
+- 前端开发联调依赖后端同时运行
+
+### 6.1 启动后端
+
+Windows PowerShell：
 
 ```powershell
 cd backend
+.\.venv\Scripts\Activate.ps1
+python -m uvicorn app.main:app --reload
+```
+
+macOS / Linux：
+
+```bash
+cd backend
+source .venv/bin/activate
 python -m uvicorn app.main:app --reload
 ```
 
@@ -103,28 +160,44 @@ python -m uvicorn app.main:app --reload
 - `http://127.0.0.1:8000/docs`
 - `http://127.0.0.1:8000/openapi.json`
 
-## 6. 前端构建
+### 6.2 启动前端
+
+```bash
+cd frontend
+npm run dev
+```
+
+默认访问地址：
+
+- `http://127.0.0.1:5173`
+
+说明：
+
+- Vite 已代理 `/api` 到 `http://127.0.0.1:8000`
+- 启动前端开发环境时，需要同时启动后端，前端请求才会走到 FastAPI
+
+## 7. 前端构建
 
 安装依赖：
 
-```powershell
+```bash
 cd frontend
-cmd /c npm install
+npm install
 ```
 
 生产构建：
 
-```powershell
+```bash
 cd frontend
-cmd /c npm run build
+npm run build
 ```
 
 说明：
 
-- 当前 `package.json` 只保留了 `build` 脚本
-- 前端主要用于展示 mock workflow，不依赖后端即可构建
+- 当前已补充 `dev / build / preview` 脚本
+- 生产构建仍可独立执行；开发联调时建议同时运行前后端
 
-## 7. 测试命令
+## 8. 测试命令
 
 后端全量：
 
@@ -144,7 +217,7 @@ powershell -ExecutionPolicy Bypass -File .\run_quality_checks.ps1
 1. 后端全量测试
 2. 前端 `vite build`
 
-## 8. 验收覆盖
+## 9. 验收覆盖
 
 当前仓库已经补了阶段二验收测试，覆盖：
 
@@ -168,14 +241,14 @@ powershell -ExecutionPolicy Bypass -File .\run_quality_checks.ps1
 
 - `backend/tests/test_quality_acceptance.py`
 
-## 9. 当前限制
+## 10. 当前限制
 
 - 真实付费 AI 还没有正式接入，当前以 Mock/预留结构为主
 - 前端还没有全面改成真实 API 驱动
 - 认证体系还没有落地，目前很多接口仍通过可选 `user_id` 演示会员与额度逻辑
 - 导入模板、导出模板管理还偏“配置化基础版”，不是完整运营后台
 
-## 10. 下一步建议
+## 11. 下一步建议
 
 建议优先做这两项之一：
 
@@ -186,7 +259,7 @@ powershell -ExecutionPolicy Bypass -File .\run_quality_checks.ps1
    - 数据库说明
    - Prompt 管理说明
 
-## 11. 仓库地址
+## 12. 仓库地址
 
 GitHub：
 

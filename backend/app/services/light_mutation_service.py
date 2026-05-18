@@ -5,7 +5,7 @@ import json
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
-from app.models.database import CategoryMatch, ListingProduct, MutationCandidate, ProductAnalysis, RawProduct
+from app.models.database import CategoryMatch, ListingProduct, MutationCandidate, ProductAnalysis, RawProduct, Sku
 from app.schemas.light_mutation import (
     GenerateSelectedMutationsResponse,
     GeneratedMutationListing,
@@ -144,6 +144,7 @@ class LightMutationService:
             db.add(candidate)
             created.append(candidate)
 
+        raw_product.status = "mutation_candidate_ready"
         db.commit()
         for item in created:
             db.refresh(item)
@@ -235,7 +236,39 @@ class LightMutationService:
             db.add(listing)
             db.flush()
 
+            if parent_listing_id:
+                parent_skus = (
+                    db.query(Sku)
+                    .filter(Sku.listing_product_id == parent_listing_id)
+                    .order_by(Sku.id.asc())
+                    .all()
+                )
+                for row in parent_skus:
+                    db.add(
+                        Sku(
+                            listing_product_id=listing.id,
+                            sku_code=row.sku_code,
+                            platform_sku=row.platform_sku,
+                            spec_name_1=row.spec_name_1,
+                            spec_value_1=row.spec_value_1,
+                            spec_name_2=row.spec_name_2,
+                            spec_value_2=row.spec_value_2,
+                            purchase_price=row.purchase_price,
+                            declare_price=row.declare_price,
+                            suggested_price=row.suggested_price,
+                            stock=row.stock,
+                            weight=row.weight,
+                            length=row.length,
+                            width=row.width,
+                            height=row.height,
+                            preview_image_id=None,
+                            preview_image_prompt=row.preview_image_prompt,
+                            package_list_json=row.package_list_json,
+                        )
+                    )
+
             candidate.status = "generated"
+            raw_product.status = "mutated"
             estimated_text_cost += preview.estimated_text_cost
             estimated_image_cost += preview.estimated_image_cost
             listings.append(

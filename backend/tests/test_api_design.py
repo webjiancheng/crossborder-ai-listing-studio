@@ -5,7 +5,7 @@ import unittest
 
 from fastapi.testclient import TestClient
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
 from app.api.products import get_db
 from app.db import Base
@@ -24,7 +24,10 @@ class ApiDesignTests(unittest.TestCase):
         with Session(self.engine) as session:
             self.membership.ensure_default_plans(session)
 
-        self.app = create_app()
+        self.app = create_app(
+            db_engine=self.engine,
+            session_factory=sessionmaker(bind=self.engine, autoflush=False, autocommit=False, future=True),
+        )
 
         def override_get_db():
             session = Session(self.engine)
@@ -100,6 +103,49 @@ class ApiDesignTests(unittest.TestCase):
         get_response = self.client.get(f"/api/products/{created['id']}")
         self.assertEqual(200, get_response.status_code)
         self.assertEqual("Travel bottle", get_response.json()["raw_title"])
+
+    def test_extension_sync_and_delete_raw_product(self) -> None:
+        screenshot_response = self.client.post(
+            "/sync/screenshot",
+            json={
+                "productId": "TEMU-1001",
+                "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9WnSUs8AAAAASUVORK5CYII=",
+            },
+        )
+        self.assertEqual(201, screenshot_response.status_code)
+        screenshot_url = screenshot_response.json()["url"]
+        self.assertTrue(screenshot_url.startswith("/storage/screenshots/TEMU-1001"))
+
+        create_response = self.client.post(
+            "/api/raw-products",
+            json={
+                "platform": "Temu",
+                "url": "https://example.com/products/1001",
+                "title": "Sync bottle",
+                "price": "19.80",
+                "platformSku": "TEMU-1001",
+                "skuImages": ["https://img.example.com/sku-1.png", "https://img.example.com/sku-2.png"],
+                "mainImages": ["https://img.example.com/main-1.png"],
+                "detailImages": ["https://img.example.com/detail-1.png"],
+                "collector": "tester",
+                "screenshot": screenshot_url,
+            },
+        )
+        self.assertEqual(201, create_response.status_code)
+        created = create_response.json()
+        self.assertTrue(created["ok"])
+
+        list_response = self.client.get("/api/raw-products")
+        self.assertEqual(200, list_response.status_code)
+        self.assertEqual(1, len(list_response.json()))
+        self.assertEqual("Sync bottle", list_response.json()[0]["raw_title"])
+
+        delete_response = self.client.delete(f"/api/raw-products/{created['id']}")
+        self.assertEqual(204, delete_response.status_code)
+
+        second_list_response = self.client.get("/api/raw-products")
+        self.assertEqual(200, second_list_response.status_code)
+        self.assertEqual([], second_list_response.json())
 
     def test_meta_endpoints_return_mock_or_db_backed_payloads(self) -> None:
         with Session(self.engine) as session:

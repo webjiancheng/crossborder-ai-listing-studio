@@ -103,6 +103,7 @@ class FineOperationService:
             sku.stock = source.stock
             sku.package_list_json = json.dumps(result.package_list, ensure_ascii=False)
 
+        raw_product.status = "fine_operated"
         db.commit()
         db.refresh(listing)
         self.usage_service.record_task_usage(

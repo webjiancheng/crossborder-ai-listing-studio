@@ -78,6 +78,7 @@ class ProductIntelligenceService:
             risk_flags_json=json.dumps(product_dna.risk_flags),
         )
         db.add(analysis)
+        raw_product.status = "analyzed"
         db.commit()
         db.refresh(analysis)
         return self._to_response(analysis)
@@ -142,6 +143,9 @@ class ProductIntelligenceService:
         analysis.confidence_scores_json = json.dumps(product_dna.confidence_scores, ensure_ascii=False)
         analysis.evidence_sources_json = json.dumps(product_dna.evidence_sources, ensure_ascii=False)
         analysis.risk_flags_json = json.dumps(product_dna.risk_flags, ensure_ascii=False)
+        raw_product = db.get(RawProduct, raw_product_id)
+        if raw_product is not None and raw_product.status in {None, "raw", "failed"}:
+            raw_product.status = "analyzed"
         db.commit()
         db.refresh(analysis)
         return self._to_response(analysis)

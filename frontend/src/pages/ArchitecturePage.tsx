@@ -1,8 +1,8 @@
 export function ArchitecturePage() {
   return (
     <section>
-      <h1>Project Skeleton Ready</h1>
-      <p>Frontend architecture placeholder for the cross-border product AI listing system.</p>
+      <h1>项目骨架已就绪</h1>
+      <p>这里是跨境商品 AI 上架系统的前端架构占位页。</p>
     </section>
   );
 }

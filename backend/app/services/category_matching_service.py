@@ -60,7 +60,7 @@ class CategoryMatchingService:
         db.commit()
 
     def match_category(self, db: Session, raw_product_id: int, platform: str = "temu") -> CategoryMatchResponse:
-        _, _, reranked = self._build_candidate_result(db, raw_product_id, platform=platform)
+        raw_product, _, reranked = self._build_candidate_result(db, raw_product_id, platform=platform)
         best = reranked[0]
         need_manual_review = best.confidence < 80
 
@@ -76,6 +76,7 @@ class CategoryMatchingService:
             need_manual_review=need_manual_review,
         )
         db.add(match)
+        raw_product.status = "category_matched"
         db.commit()
         db.refresh(match)
         return self._to_response(match)
@@ -149,6 +150,7 @@ class CategoryMatchingService:
             need_manual_review=False,
         )
         db.add(match)
+        raw_product.status = "category_matched"
         db.commit()
         db.refresh(match)
         return self._to_response(match)

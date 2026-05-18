@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from fastapi.testclient import TestClient
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
 from app.api.products import get_db
 from app.db import Base
@@ -31,7 +31,10 @@ class QualityAcceptanceTests(unittest.TestCase):
         with Session(self.engine) as session:
             self.membership.ensure_default_plans(session)
 
-        self.app = create_app()
+        self.app = create_app(
+            db_engine=self.engine,
+            session_factory=sessionmaker(bind=self.engine, autoflush=False, autocommit=False, future=True),
+        )
 
         from app.api import image_grid as image_grid_api  # noqa: PLC0415
 

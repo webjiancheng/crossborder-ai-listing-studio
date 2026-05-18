@@ -34,6 +34,50 @@ class RawProductResponse(BaseModel):
     updated_at: datetime
 
 
+class ExtensionRawProductCreateRequest(BaseModel):
+    platform: str | None = None
+    url: str | None = None
+    title: str | None = None
+    price: float | str | None = None
+    sourceId: str | None = None
+    platformSku: str | None = None
+    categoryPath: str | None = None
+    shopName: str | None = None
+    attributesText: str | None = None
+    skuText: str | None = None
+    stock: str | None = None
+    mainImage: str | None = None
+    mainImages: list[str] = Field(default_factory=list)
+    carouselImages: list[str] = Field(default_factory=list)
+    skuImages: list[str] = Field(default_factory=list)
+    detailImages: list[str] = Field(default_factory=list)
+    sizeChartImages: list[str] = Field(default_factory=list)
+    videoUrl: str | None = None
+    screenshot: str | None = None
+    collector: str | None = None
+    currency: str | None = None
+    originalPrice: float | str | None = None
+    debug: dict[str, object] = Field(default_factory=dict)
+
+
+class ExtensionRawProductSyncResponse(BaseModel):
+    ok: bool = True
+    id: int
+    raw_product_id: int
+    status: str
+    generated: dict[str, str] = Field(default_factory=dict)
+
+
+class ScreenshotSyncRequest(BaseModel):
+    productId: str | int | None = None
+    dataUrl: str
+
+
+class ScreenshotSyncResponse(BaseModel):
+    ok: bool = True
+    url: str
+
+
 class ProductImageResponse(BaseModel):
     id: int
     listing_product_id: int
